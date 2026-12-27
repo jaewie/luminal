@@ -202,6 +202,58 @@ fn device_profiled_search_ranks_by_measurement_and_keeps_the_numbers() {
     assert_close(&want, &got, "device-profiled mini-llama3 logits");
 }
 
+/// Trials time execution, not the upload that restores the inputs before
+/// each one. This plan reads 64 MiB of weights once, so uploading them takes
+/// far longer than running it.
+#[test]
+fn a_trial_does_not_time_the_input_upload() {
+    const WIDTH: usize = 4096;
+    let mut cx = Graph::new();
+    let x = cx.tensor(vec![1, WIDTH], DType::F32);
+    let w = cx.tensor(vec![WIDTH, WIDTH], DType::F32);
+    let _ = x.matmul(w);
+    let inputs = [
+        (x.id, HostBuffer::from(weights(WIDTH, 1))),
+        (w.id, HostBuffer::from(weights(WIDTH * WIDTH, 2))),
+    ];
+    let options = CompileOptions {
+        generations: 2,
+        generation_size: 4,
+        search_log: false,
+        ..CompileOptions::default()
+    };
+    let mut rt = CudaRuntime::load(&cx).expect("cuda load");
+    let outcome = rt
+        .search(
+            &Default::default(),
+            &Default::default(),
+            &inputs.iter().cloned().collect(),
+            &options,
+        )
+        .expect("search finds a plan");
+
+    let mut arena = support::allocate_arena(&rt).unwrap();
+    let mut staging = rt.allocate_staging().unwrap();
+    for (id, data) in &inputs {
+        rt.upload(&mut arena, *id, data.clone()).unwrap();
+    }
+    let mut served: Vec<u128> = (0..21)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            rt.execute(arena.arena(), &mut staging).unwrap();
+            start.elapsed().as_nanos()
+        })
+        .collect();
+    served.sort_unstable();
+    let served = served[served.len() / 2];
+    println!("measured {} ns, served {served} ns", outcome.best_nanos);
+    assert!(
+        outcome.best_nanos < 3 * served,
+        "search measured {} ns for a plan that runs in {served} ns",
+        outcome.best_nanos
+    );
+}
+
 /// Arena feasibility is part of offspring admission, not a late device
 /// preparation failure. This budget is larger than every individual tensor in
 /// the fixture (so the serialized-graph pruning pass cannot decide the result)

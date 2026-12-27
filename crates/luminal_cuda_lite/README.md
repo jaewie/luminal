@@ -110,7 +110,9 @@ inspects or edits cuBLASLt's private kernel arguments.
 
 During bucket profiling, dynamic payloads supplied at another size are truncated
 or zero-extended to the representative size for timing. Serving requires exact
-live payload sizes. Profiling includes staging and readback, matching serving.
+live payload sizes. Trials time execution and synchronization only. Inputs are
+restored before each trial, outside the timed part, because a served call finds
+them already on the device.
 
 `CudaRuntime::graph_stats` exposes counters and arena/staging footprint for
 checking reuse. GPU regressions live in `tests/dynamic_graphs.rs` and

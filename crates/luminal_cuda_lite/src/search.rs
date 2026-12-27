@@ -275,9 +275,7 @@ impl Evaluator<'_> {
                 let mut prepared = prepared.expect("all ranks reported ready");
                 let mut sum = 0u128;
                 for run in crate::collective_search::fixed_profile_runs(options.trials) {
-                    let trial = Instant::now();
                     let ran = prepared.run();
-                    let elapsed = trial.elapsed().as_nanos();
                     let all_ran = match coordinator.all_ready(&stream, ran.is_ok()) {
                         Ok(ready) => ready,
                         Err(error) => {
@@ -292,6 +290,7 @@ impl Evaluator<'_> {
                             Err(error) => format!("{error:#}"),
                         });
                     }
+                    let elapsed = ran.expect("all ranks ran").as_nanos();
                     if run == crate::collective_search::ProfileRun::Trial {
                         let local = u64::try_from(elapsed).unwrap_or(u64::MAX);
                         let distributed = match coordinator.max_nanos(&stream, local) {

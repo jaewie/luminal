@@ -1,6 +1,8 @@
 //! Search profiling uses the serving graph path. Preparation/instantiation is
 //! outside the timed trials. Trials measure device execution and synchronization.
-//! The profiling caller owns candidate storage and restores staged inputs per trial.
+//! The profiling caller owns candidate storage and restores staged inputs per
+//! trial. That upload is not timed: a served call finds its inputs, weights
+//! included, already on the device, and an upload can take longer than the plan.
 use anyhow::Result;
 
 use std::time::{Duration, Instant};
@@ -112,10 +114,9 @@ pub(crate) fn profile_candidate_external_at(
     let total = trials.max(1);
     let mut sum = 0u128;
     for trial in 0..total {
-        // Mutable/donated inputs are restored by the profiling harness, not the executable.
-        let start = Instant::now();
-        candidate.run().map_err(ProfileFailure::Execute)?;
-        sum += start.elapsed().as_nanos();
+        // Mutable/donated inputs are restored by the profiling harness, not
+        // the executable, so only the execution counts.
+        sum += candidate.run().map_err(ProfileFailure::Execute)?.as_nanos();
         let completed = trial + 1;
         if completed == total {
             break;
@@ -190,7 +191,9 @@ impl<'a> PreparedCandidate<'a> {
         })
     }
 
-    pub(crate) fn run(&mut self) -> anyhow::Result<()> {
+    /// Restore the inputs, then run once. Returns the time of the execution
+    /// and its synchronization, without the inputs' upload.
+    pub(crate) fn run(&mut self) -> anyhow::Result<Duration> {
         initialize_inputs(
             self.device,
             self.plan,
@@ -198,12 +201,16 @@ impl<'a> PreparedCandidate<'a> {
             &self.inputs,
             &self.shapes.values,
         )?;
+        // Uploads may still be in flight.
+        self.device.stream().synchronize()?;
+        let start = Instant::now();
         self.device.execute_external(
             self.arena.arena(),
             &mut self.staging,
             &self.shapes.values,
             self.external_ptrs,
-        )
+        )?;
+        Ok(start.elapsed())
     }
 }
 

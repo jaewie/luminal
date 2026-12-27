@@ -853,12 +853,11 @@ impl CudaRuntime {
                     }
                     let mut candidate = candidate.expect("all ranks reported ready");
                     for run in crate::collective_search::fixed_profile_runs(worker.begin.trials) {
-                        let started = std::time::Instant::now();
                         let ran = candidate.run();
-                        let elapsed = started.elapsed().as_nanos();
                         if !worker.all_ready(&stream, ran.is_ok())? {
                             break;
                         }
+                        let elapsed = ran.expect("all ranks ran").as_nanos();
                         if run == crate::collective_search::ProfileRun::Trial {
                             let local = u64::try_from(elapsed).unwrap_or(u64::MAX);
                             worker.max_nanos(&stream, local)?;
