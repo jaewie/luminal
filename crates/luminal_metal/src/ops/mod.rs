@@ -39,6 +39,7 @@ pub mod trunc;
 pub mod trunc_cast;
 pub mod trunc_div;
 pub mod trunc_rem;
+pub mod wrapping_left_sequential_scan_sum;
 
 use luminal::layout_ir::{LayoutIrOp, OpMatcher};
 
@@ -118,6 +119,10 @@ pub fn metal_registry() -> Vec<RegisteredOp> {
         reg(
             left_sequential_scan_sum::LeftSequentialScanSumMatcher,
             left_sequential_scan_sum::LeftSequentialScanSum { axis: 0 },
+        ),
+        reg(
+            wrapping_left_sequential_scan_sum::WrappingLeftSequentialScanSumMatcher,
+            wrapping_left_sequential_scan_sum::WrappingLeftSequentialScanSum { axis: 0 },
         ),
         reg(
             left_sequential_scan_prod::LeftSequentialScanProdMatcher,

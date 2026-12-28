@@ -2285,10 +2285,9 @@ fn convert(value: GraphTensor, dtype: DType) -> GraphTensor {
 /// The ops torch computes at their own dtype because their result is
 /// exact in it (a negation, a magnitude, a rounding to an integer, a
 /// selection or ordering of values), whose lowerings nevertheless record
-/// arithmetic: core spells `neg` as a multiply, `min` through negation and
-/// `stable_argsort` with a materialising multiply. Narrow floats are
-/// storage in the translated graph, so these widen to F32; the exact
-/// result is representable in the narrow format, so rounding it back
+/// arithmetic: core spells `neg` as a multiply and `min` through negation.
+/// Narrow floats are storage in the translated graph, so these widen to F32;
+/// the exact result is representable in the narrow format, so rounding it back
 /// changes no bit. Every operand of these ops is a value (no integer
 /// index operand rides the widening).
 fn exact_arithmetic_target(target: &str) -> bool {
@@ -2305,7 +2304,7 @@ fn exact_arithmetic_target(target: &str) -> bool {
             | "min.dim"
             | "amin.default"
             | "argmin.default"
-            // ordering by `stable_argsort`
+            // ordering, and what the lowerings compute around it
             | "sort.default"
             | "sort.stable"
             | "argsort.default"

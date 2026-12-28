@@ -48,6 +48,8 @@ fn proven_wrapping_ops_are_their_exact_twins() {
 (check (= wtotal (LogicalReduceSum a 0)))
 (check (= (value-lower-bound-constant-of wsum) (bigint -200)))
 (check (= (value-upper-bound-constant-of wprod) (bigint 10000)))
+(check (= (value-lower-bound-constant-of wcumsum) (bigint -400)))
+(check (= (value-upper-bound-constant-of wcumsum) (bigint 400)))
 ",
         inputs("Int", Some((-100, 100)))
     ));

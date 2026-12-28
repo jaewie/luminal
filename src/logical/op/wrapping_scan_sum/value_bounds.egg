@@ -1,6 +1,7 @@
 ; Value bounds : LogicalWrappingScanSum — a two's-complement prefix sum
 ; is a stored value of its dtype, so it lies in the dtype's range (PyTorch's
-; integer cumsum/cumprod wrap). It is total: no proof gates it.
+; integer cumsum/cumprod wrap). It is total: no proof gates it. A sum of
+; at most n elements each in [lo, hi] that cannot leave the range is exact.
 (rule ((= ?out (LogicalWrappingScanSum ?in ?axis)) (= (dtype-of ?out) (Int)))
  ((set (value-lower-bound-constant-of ?out) (bigint -2147483648))
   (set (value-upper-bound-constant-of ?out) (bigint 2147483647)))
@@ -9,3 +10,19 @@
  ((set (value-lower-bound-constant-of ?out) (bigint -9223372036854775808))
   (set (value-upper-bound-constant-of ?out) (bigint 9223372036854775807)))
  :ruleset main_ruleset :name "wrapping_scan_sum/value_bounds: a Int64 prefix sum lies in the Int64 range")
+(rule ((= ?out (LogicalWrappingScanSum ?in ?axis)) (= (dtype-of ?out) (Int))
+       (= (shape-of ?in) (ShapeLit ?dims))
+       (= ?n (upper-bound-constant-of (expr-list-nth-from-end ?dims ?axis)))
+       (= ?lower (value-lower-bound-constant-of ?in)) (= ?upper (value-upper-bound-constant-of ?in))
+       (>= (* ?n ?lower) (bigint -2147483648)) (<= (* ?n ?upper) (bigint 2147483647)))
+ ((set (value-lower-bound-constant-of ?out) (min ?lower (* ?n ?lower)))
+  (set (value-upper-bound-constant-of ?out) (max ?upper (* ?n ?upper))))
+ :ruleset main_ruleset :name "wrapping_scan_sum/value_bounds: an Int prefix sum proven in width has the exact bounds")
+(rule ((= ?out (LogicalWrappingScanSum ?in ?axis)) (= (dtype-of ?out) (Int64))
+       (= (shape-of ?in) (ShapeLit ?dims))
+       (= ?n (upper-bound-constant-of (expr-list-nth-from-end ?dims ?axis)))
+       (= ?lower (value-lower-bound-constant-of ?in)) (= ?upper (value-upper-bound-constant-of ?in))
+       (>= (* ?n ?lower) (bigint -9223372036854775808)) (<= (* ?n ?upper) (bigint 9223372036854775807)))
+ ((set (value-lower-bound-constant-of ?out) (min ?lower (* ?n ?lower)))
+  (set (value-upper-bound-constant-of ?out) (max ?upper (* ?n ?upper))))
+ :ruleset main_ruleset :name "wrapping_scan_sum/value_bounds: a Int64 prefix sum proven in width has the exact bounds")

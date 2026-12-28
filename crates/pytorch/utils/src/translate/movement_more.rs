@@ -173,20 +173,11 @@ impl Translator<'_> {
         (shifted, valid)
     }
 
-    /// A sort key that the frontend's `stable_argsort` accepts. That helper
-    /// hardcodes `* 1.0`/`+ 0.0`, which refuses an Int source, so integers
-    /// sort through F64 (exact to 2^53 — stated assumption).
+    /// Bool and the sub-byte integers sort as Int; every other dtype sorts as
+    /// itself.
     fn order_sort_key(&mut self, value: GraphTensor) -> GraphTensor {
         match value.dtype {
-            DType::Bool => value.cast(DType::F32),
-            DType::Int
-            | DType::I64
-            | DType::I8
-            | DType::U8
-            | DType::I16
-            | DType::U16
-            | DType::I4
-            | DType::U4 => value.cast(DType::F64),
+            DType::Bool | DType::I4 | DType::U4 => value.cast(DType::Int),
             _ => value,
         }
     }

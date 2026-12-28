@@ -572,7 +572,7 @@ impl GraphTensor {
     /// A scalar float literal in this tensor's own float dtype, expanded to
     /// its shape. F64 gets a binary64 constant; the narrower floats are casts
     /// of an F32 constant (exact for the values used here: +-inf).
-    fn float_splat(self, value: f64) -> GraphTensor {
+    pub(super) fn float_splat(self, value: f64) -> GraphTensor {
         match self.dtype {
             DType::F64 => self.graph().constant_f64(value),
             _ => self.graph().constant_f32(value as f32).cast(self.dtype),
